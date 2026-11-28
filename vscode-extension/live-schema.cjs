@@ -10,7 +10,7 @@ async function inspect(config, defaults, Client, progress=()=>{},advanced=false)
  if(rows.length>1600||!type(source)||rows.some(r=>r.name===destination))throw Error('Unsupported or conflicting live schema.');
  const key=keys.length===1&&keys[0].not_null&&type(keys[0])?keys[0]:null;
  const result={source:'Live PostgreSQL metadata',type:type(source),key:key?.name||'',keyType:type(key)||'',keyColumns:keys.map(k=>k.name)};
- if(advanced){progress('advanced catalog inspection');result.intelligence=await require('./database-intelligence.cjs').intelligence(client,schema,table);}
+ if(advanced){result.identity=[schema,table,column,destination];progress('advanced catalog inspection');result.intelligence=await require('./database-intelligence.cjs').intelligence(client,schema,table);}
  await client.query('ROLLBACK');return result;
  }finally{await client.end().catch(()=>{});}
 }
