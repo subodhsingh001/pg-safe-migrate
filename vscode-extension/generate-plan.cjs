@@ -126,7 +126,7 @@ function register(vscode, findCli, settings, storage) {
       const {renderPlan}=await import(require('node:url').pathToFileURL(path.join(path.dirname(path.dirname(cli)),'src','generator.js')).href);
       const markdown=renderPlan(plan,'markdown');
       const defaults=contextDefaults(doc.getText());
-      const metadata={provenance,comparison:live?require('./schema-comparison.cjs').compare(require('./schema-discovery.cjs').discover(vscode.workspace.getWorkspaceFolder?.(doc.uri)?.uri.fsPath,defaults,true),live):null,impact:live?require('./dependency-impact.cjs').analyze(live,defaults[2]):null};
+      const metadata={provenance,identity:defaults,live:live?.intelligence??null,comparison:live?require('./schema-comparison.cjs').compare(require('./schema-discovery.cjs').discover(vscode.workspace.getWorkspaceFolder?.(doc.uri)?.uri.fsPath,defaults,true),live):null,impact:live?require('./dependency-impact.cjs').analyze(live,defaults[2]):null};
       if(doc.isClosed || doc.isDirty || doc.version!==version || vscode.workspace.isTrusted!==true)throw Error('SQL changed during generation; retry.');
       require('./migration-studio.cjs').openStudio(vscode,plan,metadata,markdown);
     } catch(e) {vscode.window.showErrorMessage(`PGSAFE: ${e.message}`);} finally {if(temporary) {try {fs.rmSync(temporary,{recursive:true,force:true});} catch {vscode.window.showWarningMessage('PGSAFE: temporary schema context cleanup failed.');}} busy=false;}
