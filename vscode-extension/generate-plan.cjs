@@ -98,7 +98,7 @@ function register(vscode, findCli, settings, storage) {
         if(!await editor.edit(builder=>builder.replace(new vscode.Range(doc.positionAt(0),doc.positionAt(original.length)),replacement))) throw Error('Editor rejected edit.');
         return;
       }
-      const framework='auto', format='markdown';
+      const framework='auto', format='json';
       const choice=await vscode.window.showQuickPick(['Generate without schema context','Enter reviewed column details','Select reviewed JSON context','Inspect live PostgreSQL metadata'],{placeHolder:'Optional schema details (no file required)',ignoreFocusOut:true});
       if(!choice) return;
       let context, live, provenance;
@@ -121,8 +121,14 @@ function register(vscode, findCli, settings, storage) {
       const node=settings().inspect?.('nodePath')?.globalValue || 'node';
       const report=await runPlan(node,cli,doc.uri.fsPath,framework,context,format);
       if(doc.isClosed || doc.isDirty || doc.version!==version || vscode.workspace.isTrusted!==true) throw new Error('SQL changed during generation; retry.');
-      const preview=await vscode.workspace.openTextDocument({language:format,content:provenance?report.replace("Schema context is operator supplied and not verified against a live database.",provenance):report});
-      await vscode.window.showTextDocument(preview,{preview:true});
+      const plan=JSON.parse(report);
+      if(provenance)plan.limitations=plan.limitations.map(v=>v==='Schema context is operator supplied and not verified against a live database.'?provenance:v);
+      const {renderPlan}=await import(require('node:url').pathToFileURL(path.join(path.dirname(path.dirname(cli)),'src','generator.js')).href);
+      const markdown=renderPlan(plan,'markdown');
+      const defaults=contextDefaults(doc.getText());
+      const metadata={provenance,comparison:live?require('./schema-comparison.cjs').compare(require('./schema-discovery.cjs').discover(vscode.workspace.getWorkspaceFolder?.(doc.uri)?.uri.fsPath,defaults,true),live):null,impact:live?require('./dependency-impact.cjs').analyze(live,defaults[2]):null};
+      if(doc.isClosed || doc.isDirty || doc.version!==version || vscode.workspace.isTrusted!==true)throw Error('SQL changed during generation; retry.');
+      require('./migration-studio.cjs').openStudio(vscode,plan,metadata,markdown);
     } catch(e) {vscode.window.showErrorMessage(`PGSAFE: ${e.message}`);} finally {if(temporary) {try {fs.rmSync(temporary,{recursive:true,force:true});} catch {vscode.window.showWarningMessage('PGSAFE: temporary schema context cleanup failed.');}} busy=false;}
   });
 }
