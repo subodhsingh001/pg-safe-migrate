@@ -1,6 +1,6 @@
 # PGSAFE v3.0.0 final release audit
 
-**2026-12-01 · NO-GO for publication.** Local release checks passed after the fixes below. The audited source is a working-tree snapshot that includes required untracked files. Hosted verification on the exact reviewed revision, consumer Action evidence and confirmation of publishing controls are still required. The audit used disposable databases and isolated npm and VS Code profiles. Publication, push and deployment were outside the audit.
+**2026-12-01 · NO-GO for publication.** The approved feature-branch push and its two hosted verification workflows succeeded. Consumer verification and publisher approval controls still gate publication. The local audit used disposable databases and isolated npm and VS Code profiles. No publication, tag or merge has been performed.
 
 ## Scope
 
@@ -68,4 +68,30 @@ Release preparation matched all 275 staged source paths against the audited revi
 
 Both public npm maintainer lookups listed `sukoaa`. The local npm identity check returned HTTP 401. Authenticated npm access, Marketplace publisher access and GitHub environment approval controls remain unverified.
 
-Before publication, retain the required untracked sources in the reviewed release revision, obtain green hosted release and ORM workflows for that revision, verify the repository Action in a disposable consumer repository, and confirm npm and Marketplace publishing ownership and environment controls. Local success and public version availability leave the release decision at **NO-GO** until those gates are met.
+## Hosted verification
+
+The user-approved feature-branch push advanced the repository to `d2c6baa4f65607afa408ce1996bd5425bbeed3d3`. Both runs below are successful push runs with that exact `head_sha`.
+
+| Workflow | GitHub evidence |
+| --- | --- |
+| Release verification | [Run 46586186724](https://github.com/subodhsingh001/pg-safe-migrate/actions/runs/46586186724) passed across Node.js 20, 22 and 24 on Ubuntu and Windows, the PostgreSQL 14–18 jobs and SARIF generation. Uploading SARIF is restricted to `main` and was skipped on this branch. |
+| ORM migration verification | [Run 46586186856](https://github.com/subodhsingh001/pg-safe-migrate/actions/runs/46586186856) passed the hosted native-runner, recovery and connection checks. |
+
+The exact commit was exported with `git archive` and rebuilt in a clean scratch directory. The resulting CLI tarball has 71 files, the scoped compatibility tarball has four, and the VSIX has 228. The package manifest and credential-signature checks passed. The npm installation verified the wrapper, executable aliases, configuration and exit codes. VS Code installed the VSIX in an isolated profile and the bundled CLI reported 3.0.0. The rebuilt artifacts, provenance and checked SHA-256 hashes are in `.local-artifacts/pgsafe-d2c6baa-release/`.
+
+An authenticated repository administrator read the `vscode-marketplace` environment. It has a deployment branch policy allowing `main` and `vscode-v*` tags. The API lists no required reviewers. The release workflow still allows a publish job only by explicit dispatch from `main`. The independent approval gate requires an authorized reviewer configuration. The public Marketplace listing identifies `sukoaa` as publisher. Authenticated Marketplace access remains unverified. npm lists `sukoaa` for both packages, and the local npm session returned HTTP 401 on `npm whoami`.
+
+## Disposable GitHub Action verification
+
+The [private consumer repository](https://github.com/subodhsingh001/pgsafe-consumer-audit-f1901373) contains synthetic SQL only and pins the Action to `d2c6baa4f65607afa408ce1996bd5425bbeed3d3`. The first [safe-case run](https://github.com/subodhsingh001/pgsafe-consumer-audit-f1901373/actions/runs/46587102211) failed before running the Action. Git-over-HTTPS could not authenticate the private repository with the example bearer header. The trusted and separated examples now use an origin-scoped Basic header with the derived credential masked. The trusted base checkout remains in place and the workflow fetches PR Git objects for analysis.
+
+| Consumer check | Observed hosted result |
+| --- | --- |
+| Safe SQL | The Action reported `passed` with one SQL file and emitted no PR comment. [Run 46587670694](https://github.com/subodhsingh001/pgsafe-consumer-audit-f1901373/actions/runs/46587670694) |
+| Unsafe SQL | The Action reported `blocked` with one SQL file and failed its step, as asserted by the test harness. The read-only job emitted no PR comment. [Run 46587673257](https://github.com/subodhsingh001/pgsafe-consumer-audit-f1901373/actions/runs/46587673257) |
+| Comment permissions | An explicit publish attempt with a read-only token failed and emitted no comment. [Run 46587675039](https://github.com/subodhsingh001/pgsafe-consumer-audit-f1901373/actions/runs/46587675039) |
+| Comment creation and update | The bot created one report comment. A new commit updated the same comment ID in place and displayed the new head SHA. [Comment 7302461459](https://github.com/subodhsingh001/pgsafe-consumer-audit-f1901373/pull/4#issuecomment-7302461459) |
+| Stale report | Re-running the original publish job after the PR advanced failed. The existing comment retained the newer SHA and the same ID. [Run 46587677740, attempt 2](https://github.com/subodhsingh001/pgsafe-consumer-audit-f1901373/actions/runs/46587677740/attempts/2) |
+| Fork restriction | The local publisher, composite-action and handoff fork tests passed as part of 55/55 focused Action tests. A hosted fork PR still requires an authorized second GitHub namespace. |
+
+**Decision remains NO-GO.** The workflow-example correction needs an approved branch push and hosted evidence for the corrected revision. A live fork PR, authenticated publisher access and the Marketplace environment reviewer control remain open.
