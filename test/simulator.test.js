@@ -43,6 +43,18 @@ test('failed migration returns a failed result and removes container', () => fix
   assert.equal(calls.at(-1)[0], 'rm');
 }));
 
+test('simulator retries a timed-out readiness probe before running SQL', () => fixture('SELECT 1;', file => {
+  let probes = 0;
+  const run = (_cmd, args) => {
+    if (args.includes('pg_isready') && ++probes === 1) {
+      return { status: null, error: Object.assign(new Error('probe timed out'), { code: 'ETIMEDOUT' }) };
+    }
+    if (args.includes('psql')) assert.equal(probes, 2);
+    return { status: 0, stdout: '', stderr: '' };
+  };
+  assert.equal(simulateSqlFile(file, { run }).passed, true);
+}));
+
 test('rejects unsupported PostgreSQL version and excessive SQL input', () => fixture('SELECT 1;', file => {
   assert.throws(() => simulateSqlFile(file, { postgresVersion: '13' }), /14-18/);
   assert.throws(() => simulateSqlFile(file, { timeoutSeconds: 0 }), /10-300/);

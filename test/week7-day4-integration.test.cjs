@@ -162,14 +162,19 @@ test('real child cancellation releases queue only after close', async () => {
 });
 
 test('real timeout terminates stalled child and resumes queue', async () => {
-  const h = harness({ nodePath: process.execPath, timeoutMs: 1000 }, true);
+  const settings = { nodePath: process.execPath, timeoutMs: 1000 };
+  const h = harness(settings, true);
   try {
     const first = h.make('stall', 'STALL'); const second = h.make('next', 'SELECT 1;');
     h.select(first); await h.lint(); h.select(second); await h.lint();
     assert.equal(h.children.length, 1);
-    await until(() => h.closed.length === 2);
+    // The stalled child already captured its short timeout. Allow the queued
+    // child the normal lint budget when process startup is slow on loaded CI.
+    settings.timeoutMs = 30000;
+    await until(() => h.closed.length === 2, 35000);
     assert.notEqual(h.closed[0].code, 0);
-    assert.match(h.logs.join('\n'), /timed out/i);
+    assert.equal(h.closed[1].code, 0);
+    assert.match(h.logs.join('\n'), /timed out after 1000 ms/i);
     assert.deepEqual(h.findings(first), []);
     assert.deepEqual(h.findings(second).map(d => d.code), ['PG002']);
   } finally { await h.dispose(); }

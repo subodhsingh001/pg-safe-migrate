@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inspectDatabase } from '../src/db-inspect.js';
+import { inspectDatabase, inspectionConnectionConfig } from '../src/db-inspect.js';
 
 test('read-only catalog inspection returns bounded table statistics', async () => {
   const calls=[];
@@ -17,4 +17,24 @@ test('read-only catalog inspection returns bounded table statistics', async () =
 
 test('rejects unbounded inspections',async()=>{
   await assert.rejects(()=>inspectDatabase(async()=>({rows:[]}),{limit:999}),/limit/);
+});
+
+test('database URLs enforce verified TLS and allow an explicit loopback exception', () => {
+  const endpoint = 'postgresql://reader:p%40ss@db.example.test/review';
+  assert.equal(inspectionConnectionConfig(endpoint).password, 'p@ss');
+  assert.deepEqual(inspectionConnectionConfig(endpoint).ssl, { rejectUnauthorized: true });
+  assert.deepEqual(inspectionConnectionConfig(endpoint + '?sslmode=require').ssl, { rejectUnauthorized: true });
+  assert.equal(inspectionConnectionConfig('postgres://reader@[::1]:5433/review?sslmode=disable').ssl, false);
+  for (const query of ['sslmode=disable', 'sslmode=no-verify', 'sslmode=prefer',
+    'sslmode=verify-full&sslmode=disable', 'sslmode=verify-full&host=elsewhere.test',
+    'ssl=true', 'options=-c+transaction_read_only%3Doff']) {
+    assert.throws(() => inspectionConnectionConfig(endpoint + '?' + query), /TLS|sslmode/);
+  }
+});
+
+test('connection URL validation does not echo credentials', () => {
+  for (const url of ['postgres://reader:secret@[broken/review', 'https://reader:secret@localhost/review',
+    'postgres://reader:secret@localhost', 'postgres://reader:secret@localhost/review%00']) {
+    assert.throws(() => inspectionConnectionConfig(url), { message: 'Invalid PostgreSQL inspection URL' });
+  }
 });

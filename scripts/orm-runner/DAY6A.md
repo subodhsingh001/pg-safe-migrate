@@ -1,0 +1,4 @@
+# Day 6A isolated runner verification
+From repository root, install pinned runner dependencies: `npm ci --prefix scripts/orm-runner`.
+Run `node scripts/orm-runner/verify-isolated.cjs` with Docker running. Uses a fresh PostgreSQL 16 container, random password, dynamically allocated loopback port and cleanup in finally. Ignores external DATABASE_URL and disables KEEP_TEST_SCHEMAS for the child. Requires Docker and npm access. Do not run the older verify.mjs directly against shared databases.
+Checks raw SQL exported from a fixed reviewed fixture, then invokes the existing actual Prisma and Drizzle runner tests. Those tests use handwritten migrations, not native exports. Flyway and node-pg-migrate are not covered yet. No production safety guarantee. If interrupted forcibly, remove the specific pgsafe-orm-* test container manually after identifying it.

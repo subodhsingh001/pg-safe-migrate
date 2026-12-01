@@ -25,3 +25,8 @@ release-report.md
 /release-report.sarif
 /report.sarif
 /report-v2.sarif
+
+/pgsafe-exports/
+/assessment.json
+/node
+/vscode-extension/runtime/

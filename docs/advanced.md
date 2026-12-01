@@ -76,13 +76,15 @@ The analyzer does not connect to PostgreSQL, determine real table sizes, model a
 
 ### Experimental: read-only database catalog snapshot
 
-The opt-in `--inspect-db` mode returns PostgreSQL major version, approximate table row counts and table sizes as JSON. It **does not execute migrations** or assess production safety. Install the optional `pg` dependency in your project and provide a least-privilege connection URL:
+The opt-in `--inspect-db` mode returns the PostgreSQL major version, approximate table row counts and table sizes as JSON. It runs bounded catalog queries in a read-only transaction. Set `DATABASE_URL` to a least-privilege role and a hostname that matches the server certificate. The CLI verifies the certificate chain and hostname even when the URL contains `sslmode=require`. Additional URL query parameters and duplicate `sslmode` parameters are rejected. Use `NODE_EXTRA_CA_CERTS` at Node startup when your database uses a private CA.
 
 ```powershell
 npm install pg
-$env:DATABASE_URL = 'postgresql://readonly_user:password@127.0.0.1:5432/testdb'
+$env:DATABASE_URL = 'postgresql://readonly_user:password@127.0.0.1:5432/testdb?sslmode=disable'
 node bin/cli.js --inspect-db
 ```
+
+Use `sslmode=disable` only for an explicitly selected local loopback database without TLS.
 
 This mode uses a read-only transaction, catalog queries, a five-second statement timeout and a 50-table default limit. Do not use privileged production credentials. Real-database integration testing remains outstanding.
 

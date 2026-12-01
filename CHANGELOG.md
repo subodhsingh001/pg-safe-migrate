@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.0.0] — release candidate
+
+- Add staged migration planning with reviewed schema context, bounded single and composite-key backfills, framework guidance, validation and recovery notes.
+- Add the Migration Studio and review-only native export candidates in the VS Code extension. Verify native runner behavior on disposable PostgreSQL.
+- Require certificate and hostname verification for CLI catalog inspection. Local plaintext inspection requires `sslmode=disable` on a loopback address.
+- Verify PostgreSQL 14–18 assessment, ordered DDL and concurrent-index transaction behavior.
+- Preserve the historical scoped package through a compatibility build and retain both CLI executable names.
+
 ## [2.9.0] — development candidate (not published)
 
 - Add opt-in PG026–PG029 static advisories.

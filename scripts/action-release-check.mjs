@@ -20,4 +20,7 @@ assert.equal(pack.version,pkg.version);
 const paths=new Set(pack.files.map(f=>f.path));
 for(const p of ['package.json','bin/cli.js','README.md','LICENSE']) assert(paths.has(p),`Missing ${p}`);
 for(const p of paths) assert(!/(^|\/)(\.env(?:\.|$)|node_modules\/|\.git\/)|\.(pem|key)$/i.test(p),`Unexpected package file ${p}`);
+for(const p of paths) assert(!/(^|\/)(pgsafe-(native|review)-[^/]+|pgsafe-exports)\//i.test(p),`Local export included in package: ${p}`);
+for(const p of paths) assert(!/^(scripts|test|vscode-extension|packages|docs\/internal)\//.test(p),`Development file included in npm package: ${p}`);
+for(const p of ['docs/ADOPTION-GUIDE.md','docs/advanced.md','examples/generator-backfill.sql']) assert(paths.has(p),`Missing public documentation or example ${p}`);
 console.log(`Release structure and npm manifest verified: ${pkg.name}@${pkg.version}, ${paths.size} files. Live GitHub checks still required.`);

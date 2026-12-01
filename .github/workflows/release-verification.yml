@@ -1,8 +1,8 @@
-name: Release verification (v2)
+name: Release verification
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/safe-migration-generator-v3]
   pull_request:
   workflow_dispatch:
 
@@ -30,6 +30,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Build extension runtime for regression tests
+        run: node vscode-extension/build-standalone.cjs
+
       - name: Run Windows unit tests
         if: runner.os == 'Windows'
         run: npm run test:unit
@@ -43,6 +46,8 @@ jobs:
 
       - name: Verify npm package
         run: npm run test:action-release
+      - name: Verify legacy npm compatibility using local tarballs
+        run: npm run test:legacy-package
 
   postgres-integration:
     name: PostgreSQL ${{ matrix.pg }} integration
@@ -89,6 +94,8 @@ jobs:
           PGDATABASE: integration
           PG_MAJOR: ${{ matrix.pg }}
         run: bash test/integration/run-postgres.sh
+      - name: Verify disposable assessment and transaction rejection
+        run: node scripts/test-pg-matrix.cjs "${{ matrix.pg }}"
 
 
   sarif:

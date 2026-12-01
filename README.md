@@ -41,7 +41,7 @@ Remove application references before dropping the column in a later deployment. 
 
 ### Existing installations
 
-The standalone `pgsafe` package replaces the wrapper starting in 2.7.1. Existing scoped releases remain available. To migrate a project, uninstall `@subodh001/pg-safe-migrate` and install `pgsafe`; do not install both packages in the same project because both expose `pg-safe-migrate`. The legacy executable and configuration filename remain supported.
+The standalone package name is `pgsafe`. The historical `@subodh001/pg-safe-migrate` package has a v3 compatibility build that delegates to the same CLI. Choose one as a direct dependency. The `pg-safe-migrate` executable, `pg-safe-migrate.config.json` filename and existing CLI options remain supported.
 
 ## GitHub Actions
 
@@ -242,7 +242,7 @@ The PG Safe Migrate extension supports inline suppression through workspace conf
 - [Advanced usage, simulation, database inspection and limitations](docs/advanced.md)
 - [Adoption and CI troubleshooting](docs/ADOPTION-GUIDE.md)
 - [Release history](CHANGELOG.md)
-- [Verification commands](ALL-MILESTONES-TESTING.md)
+- [Source checkout verification commands](https://github.com/subodhsingh001/pg-safe-migrate/blob/main/ALL-MILESTONES-TESTING.md)
 
 ## Development
 
@@ -266,3 +266,40 @@ Enable individually in `pg-safe-migrate.config.json` under `rules` using `warnin
 | PG029 | Bounded varchar and timestamp without time zone in CREATE TABLE or ALTER column definitions; legitimate uses exist. |
 
 Example: `{"rules":{"PG026":"warning","PG027":"warning","PG028":"warning","PG029":"warning"}}`.
+
+### Migration generator (development preview)
+
+`node bin/cli.js generate examples/generator.sql --format markdown`
+
+Use schema-qualified table names. Supports column rename, SET NOT NULL and column type change as review-only staged plans. Other statements are explicitly marked unsupported. JSON and Markdown output are available; `--output plan.md` creates a new file and refuses overwrite. The generator does not execute SQL, infer schema types, or generate destructive SQL. Exit 0 means report creation, not migration approval. Existing lint commands are unchanged except the reserved first argument `generate` (use `./generate` for a path of that name).
+
+The primary npm package is `pgsafe`. The historical scoped package `@subodh001/pg-safe-migrate` is separately published; migrate explicitly with `npm install -D pgsafe`.
+
+### Reviewed schema context (generator preview)
+
+`node bin/cli.js generate examples/generator.sql --schema-context examples/generator-context.json --format markdown`
+
+Context schema version 1 lists schema/table names, existing columns and reviewed built-in types. An optional `notNullCheckName` supplies a proposed constraint name; verify it is unused. Rename templates require a known source type and absent destination in the supplied context. NOT NULL templates separate CHECK NOT VALID and VALIDATE CONSTRAINT. No live schema inspection, destructive SQL, automatic execution, type conversion SQL or index templates are provided by this preview. Verify context against the database before use.
+
+### Generator: additional review templates (development)
+
+Schema context accepts bounded `varchar(n)` and `numeric(p,s)` with nonnegative scale no greater than precision. For integer widening (smallint to integer/bigint, integer to bigint), provide a reviewed unused `shadowColumn` in the table context. Only the nullable shadow column is generated; no conversion or backfill SQL is emitted. Other conversions require manual review. Simple named nonunique B-tree indexes on schema-qualified tables receive a concurrent creation template; complex indexes require manual review. Verify partitioning, dependencies, index names, live schema and transaction boundaries before use. Templates are independent review suggestions, not an ordered executable bundle.
+
+### Review-only batched backfill (v3 development)
+
+`node bin/cli.js generate examples/generator-backfill.sql --schema-context examples/generator-backfill-context.json`
+
+Optional per-table `backfill` metadata declares `primaryKey` (one to eight existing columns), `batchSize` (1–10000, default 1000), `stableKey` and `dualWritesReady` (explicit booleans). These are operator assertions, not catalog verification. Supported rename types and integer widening can produce one bounded, null-aware batch and a mismatch count. Execute only after review, expansion and synchronized writers, one short transaction at a time. Retry transient failures with bounded backoff; throttle according to measured workload. A zero-row batch can mean rows were locked. No automatic execution, checkpoint storage, monitoring, NOT NULL replacement values or production safety guarantee is provided. Review triggers, partitioning, inheritance, collations, RLS, constraints and actual primary key metadata first. Do not use after source authority changes.
+
+### Generator validation and recovery preview
+
+`pgsafe generate examples/generator-backfill.sql --schema-context examples/generator-backfill-context.json --format json` includes per-operation `validation` and `recovery` fields. Validation status is always `not-executed`. Catalog checks inspect table shape, direct dependencies, supported index state and reviewed CHECK constraints. Review results with an appropriately privileged role; RLS and concurrent writes can invalidate conclusions. Recovery guidance is stage-specific and never executes or emits destructive rollback commands. Unsupported operations require manual review. No automatic readiness approval is provided.
+
+### Generator framework guidance (v3 development)
+
+`node bin/cli.js generate examples/generator-completion.sql --schema-context examples/generator-completion-context.json --framework prisma`
+
+Choose `auto` (default), `prisma`, `drizzle`, `flyway` or `raw`. Auto uses conventional path segments only; custom layouts require an explicit selection. Reports include suggested migration layout, transaction guidance and recovery notes. Concurrent index templates require a nontransactional runner. Review installed framework versions and settings; no migration history, schema files or database state is modified. Reports are not executable migration bundles.
+
+### Generator database verification (development)
+From a source checkout, run `node scripts/verify-generator-db.cjs` with Docker available. The script starts a fresh network-disabled PostgreSQL 16 container, executes selected generated templates against synthetic data, checks batch bounds, NULL handling and repeatability, and removes the container. Concurrent worker and ORM runner verification remain separate checks.

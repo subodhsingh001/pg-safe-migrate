@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0] — release candidate
+
+- Bundle the PGSAFE 3.0.0 runtime with staged migration plans and schema context.
+- Add Migration Studio, live catalog comparison and dependency inspection, and saved connections through VS Code SecretStorage.
+- Export review bundles and guarded native candidates. Validate export destinations and remove incomplete exports when workspace trust is revoked.
+- Verify TLS and read-only catalog access using a disposable database.
+
 ## [0.8.0]
 
 ### Added

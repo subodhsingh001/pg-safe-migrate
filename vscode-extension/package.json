@@ -2,7 +2,7 @@
   "name": "pg-safe-migrate-vscode",
   "displayName": "PG Safe Migrate",
   "description": "Find risky PostgreSQL SQL migrations in VS Code with lock warnings, risk analysis and safer migration guidance",
-  "version": "0.8.0",
+  "version": "0.10.0",
   "private": true,
   "license": "MIT",
   "engines": {
@@ -12,7 +12,8 @@
   "publisher": "sukoaa",
   "activationEvents": [
     "onLanguage:sql",
-    "onCommand:pgSafeMigrate.lintFile"
+    "onCommand:pgSafeMigrate.lintFile",
+    "onCommand:pgSafeMigrate.generatePlan"
   ],
   "categories": [
     "Linters",
@@ -23,12 +24,20 @@
       {
         "command": "pgSafeMigrate.lintFile",
         "title": "PG Safe Migrate: Lint Current SQL File"
+      },
+      {
+        "command": "pgSafeMigrate.generatePlan",
+        "title": "PGSAFE: Generate Migration Plan"
       }
     ],
     "menus": {
       "editor/context": [
         {
           "command": "pgSafeMigrate.lintFile",
+          "when": "resourceExtname == .sql"
+        },
+        {
+          "command": "pgSafeMigrate.generatePlan",
           "when": "resourceExtname == .sql"
         }
       ]

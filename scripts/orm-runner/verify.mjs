@@ -7,17 +7,10 @@ import { spawnSync } from 'node:child_process';
 import pg from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
-
-const url = process.env.DATABASE_URL;
-
-if (!url) {
-  throw new Error(
-    'Set DATABASE_URL to a disposable PostgreSQL database.'
-  );
-}
+import assert from 'node:assert/strict';
+import { exportCandidates } from './native-candidates.mjs';
 
 const runnerDir = path.dirname(fileURLToPath(import.meta.url));
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-safe-orm-'));
 
 const prismaSchema = `orm_test_prisma_${process.pid}`;
 const drizzleSchema = `orm_test_drizzle_${process.pid}`;
@@ -25,16 +18,13 @@ const drizzleSchema = `orm_test_drizzle_${process.pid}`;
 const quote = (value) =>
   '"' + value.replaceAll('"', '""') + '"';
 
-const pool = new pg.Pool({
-  connectionString: url
-});
-
-function exec(command, args, env) {
+function exec(command, args, env, root) {
   const result = spawnSync(command, args, {
     cwd: root,
     env,
     stdio: 'inherit',
-    shell: false
+    shell: false,
+    timeout: 120000
   });
 
   if (result.error) {
@@ -48,7 +38,7 @@ function exec(command, args, env) {
   }
 }
 
-function cleanupTemporaryDirectory() {
+function cleanupTemporaryDirectory(root) {
   try {
     fs.rmSync(root, {
       recursive: true,
@@ -64,7 +54,9 @@ function cleanupTemporaryDirectory() {
   }
 }
 
-async function verify() {
+export async function verify(url) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-safe-orm-'));
+  const pool = new pg.Pool({ connectionString: url, connectionTimeoutMillis: 5000, statement_timeout: 15000 });
   let prismaSchemaCreated = false;
   let drizzleSchemaCreated = false;
 
@@ -108,14 +100,17 @@ async function verify() {
       prismaSchemaFile,
       `datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-
-generator client {
-  provider = "prisma-client-js"
 }
 `
     );
+
+    const prismaConfigFile = path.join(root, 'prisma.config.ts');
+    fs.writeFileSync(prismaConfigFile, `export default {
+  schema: "./prisma/schema.prisma",
+  migrations: { path: "./prisma/migrations" },
+  datasource: { url: process.env.DATABASE_URL }
+};
+`);
 
     fs.writeFileSync(
       path.join(
@@ -151,6 +146,10 @@ generator client {
 ON orm_prisma_users (email);
 `
     );
+    const prismaCandidate = await exportCandidates(root, 'prisma', prismaSchema, 'orm_prisma_users');
+    const prismaExpandDir = path.join(prismaMigrationsDir, '202611170003_pgsafe_expand');
+    fs.mkdirSync(prismaExpandDir);
+    fs.copyFileSync(prismaCandidate.expand, path.join(prismaExpandDir, 'migration.sql'));
 
     // 3. Run the actual Prisma CLI using Node.js.
     const prismaCli = path.join(
@@ -175,13 +174,14 @@ ON orm_prisma_users (email);
         prismaCli,
         'migrate',
         'deploy',
-        '--schema',
-        prismaSchemaFile
+        '--config',
+        prismaConfigFile
       ],
       {
         ...process.env,
         DATABASE_URL: prismaUrl.toString()
-      }
+      },
+      root
     );
 
     // 4. Verify Prisma table and concurrent index.
@@ -210,6 +210,15 @@ ON orm_prisma_users (email);
     }
 
     console.log('PASS: Prisma concurrent index created.');
+    await pool.query(`SELECT email, email_address FROM ${quote(prismaSchema)}.orm_prisma_users`);
+    const prismaHistory = await pool.query(
+      `SELECT migration_name FROM ${quote(prismaSchema)}._prisma_migrations
+       WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY migration_name`
+    );
+    assert.deepEqual(prismaHistory.rows.map(row => row.migration_name), [
+      '202611170001_baseline', '202611170002_concurrent_index', '202611170003_pgsafe_expand'
+    ]);
+    console.log('PASS: Prisma native expand candidate and migration history.');
 
     // 5. Prepare Drizzle migration.
     const drizzleFolder = path.join(root, 'drizzle');
@@ -310,6 +319,24 @@ ON ${quote(drizzleSchema)}.orm_drizzle_users (email);
     console.log(
       'PASS: No Drizzle concurrent index was created.'
     );
+    const history = `${quote(drizzleSchema)}.__drizzle_migrations`;
+    assert.equal((await pool.query(`SELECT count(*) FROM ${history}`)).rows[0].count, '0');
+    const table = `${quote(drizzleSchema)}.orm_drizzle_users`;
+    await pool.query(`CREATE TABLE ${table} (id bigint PRIMARY KEY, email text)`);
+    const drizzleCandidate = await exportCandidates(root, 'drizzle', drizzleSchema, 'orm_drizzle_users');
+    fs.copyFileSync(drizzleCandidate.expand, path.join(drizzleFolder, '0000_pgsafe_expand.sql'));
+    fs.writeFileSync(path.join(drizzleMetaFolder, '_journal.json'), JSON.stringify({
+      version: '7', dialect: 'postgresql',
+      entries: [{ idx: 0, version: '7', when: 1760000000000, tag: '0000_pgsafe_expand', breakpoints: true }]
+    }));
+    const drizzleOptions = {
+      migrationsFolder: drizzleFolder, migrationsSchema: drizzleSchema, migrationsTable: '__drizzle_migrations'
+    };
+    await migrate(db, drizzleOptions);
+    await migrate(db, drizzleOptions);
+    await pool.query(`SELECT email, email_address FROM ${table}`);
+    assert.equal((await pool.query(`SELECT count(*) FROM ${history}`)).rows[0].count, '1');
+    console.log('PASS: Drizzle native expand candidate and idempotent migration history.');
 
     console.log(
       '\nAll ORM migration verification checks passed.'
@@ -323,38 +350,17 @@ ON ${quote(drizzleSchema)}.orm_drizzle_users (email);
       'Drizzle: concurrent-index migration was correctly rejected.'
     );
 
-    if (process.env.KEEP_TEST_SCHEMAS === '1') {
-      console.log(
-        `Test schemas retained for inspection: ${prismaSchema}, ${drizzleSchema}`
-      );
-    }
   } finally {
     try {
-      if (process.env.KEEP_TEST_SCHEMAS !== '1') {
-        if (prismaSchemaCreated) {
-          await pool.query(
-            `DROP SCHEMA IF EXISTS ${quote(prismaSchema)} CASCADE`
-          );
-        }
-
-        if (drizzleSchemaCreated) {
-          await pool.query(
-            `DROP SCHEMA IF EXISTS ${quote(drizzleSchema)} CASCADE`
-          );
-        }
-
-        console.log(
-          'Temporary database schemas cleaned up.'
-        );
-      }
+      if (prismaSchemaCreated) await pool.query(`DROP SCHEMA IF EXISTS ${quote(prismaSchema)} CASCADE`);
+      if (drizzleSchemaCreated) await pool.query(`DROP SCHEMA IF EXISTS ${quote(drizzleSchema)} CASCADE`);
+      console.log('Temporary database schemas cleaned up.');
     } finally {
       try {
         await pool.end();
       } finally {
-        cleanupTemporaryDirectory();
+        cleanupTemporaryDirectory(root);
       }
     }
   }
 }
-
-await verify();

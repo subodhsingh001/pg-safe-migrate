@@ -10,6 +10,7 @@ on:
       - 'src/**'
       - 'bin/**'
       - 'test/**'
+      - 'examples/reviewed-risk-baseline.json'
       - '.github/workflows/pg-lint.yml'
   push:
     branches:
@@ -39,6 +40,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Build extension runtime for regression tests
+        run: node vscode-extension/build-standalone.cjs
+
       - name: Run automated tests
         run: npm test
 
@@ -64,4 +68,4 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: node bin/cli.js --changed "origin/$BASE_REF"
+        run: node bin/cli.js --risk-baseline examples/reviewed-risk-baseline.json --changed "origin/$BASE_REF"
