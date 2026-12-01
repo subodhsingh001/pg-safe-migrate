@@ -41,7 +41,7 @@ Remove application references before dropping the column in a later deployment. 
 
 ### Existing installations
 
-The standalone `pgsafe` package replaces the wrapper starting in 2.7.1. Existing scoped releases remain available. To migrate a project, uninstall `@subodh001/pg-safe-migrate` and install `pgsafe`; do not install both packages in the same project because both expose `pg-safe-migrate`. The legacy executable and configuration filename remain supported.
+The standalone package name is `pgsafe`. The historical `@subodh001/pg-safe-migrate` package has a v3 compatibility build that delegates to the same CLI. Choose one as a direct dependency. The `pg-safe-migrate` executable, `pg-safe-migrate.config.json` filename and existing CLI options remain supported.
 
 ## GitHub Actions
 
@@ -242,7 +242,7 @@ The PG Safe Migrate extension supports inline suppression through workspace conf
 - [Advanced usage, simulation, database inspection and limitations](docs/advanced.md)
 - [Adoption and CI troubleshooting](docs/ADOPTION-GUIDE.md)
 - [Release history](CHANGELOG.md)
-- [Verification commands](ALL-MILESTONES-TESTING.md)
+- [Source checkout verification commands](https://github.com/subodhsingh001/pg-safe-migrate/blob/main/ALL-MILESTONES-TESTING.md)
 
 ## Development
 
@@ -302,4 +302,4 @@ Optional per-table `backfill` metadata declares `primaryKey` (one to eight exist
 Choose `auto` (default), `prisma`, `drizzle`, `flyway` or `raw`. Auto uses conventional path segments only; custom layouts require an explicit selection. Reports include suggested migration layout, transaction guidance and recovery notes. Concurrent index templates require a nontransactional runner. Review installed framework versions and settings; no migration history, schema files or database state is modified. Reports are not executable migration bundles.
 
 ### Generator database verification (development)
-Run `node scripts/verify-generator-db.cjs` with Docker available. This explicitly starts a fresh network-disabled PostgreSQL 16 container, executes selected generated templates against synthetic data, checks batch bounds, NULL handling and repeatability, and removes the container. It does not connect to production. Concurrent worker and ORM runner verification remain separate checks.
+From a source checkout, run `node scripts/verify-generator-db.cjs` with Docker available. The script starts a fresh network-disabled PostgreSQL 16 container, executes selected generated templates against synthetic data, checks batch bounds, NULL handling and repeatability, and removes the container. Concurrent worker and ORM runner verification remain separate checks.

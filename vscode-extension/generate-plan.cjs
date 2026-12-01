@@ -122,7 +122,7 @@ function register(vscode, findCli, settings, storage) {
       const report=await runPlan(node,cli,doc.uri.fsPath,framework,context,format);
       if(doc.isClosed || doc.isDirty || doc.version!==version || vscode.workspace.isTrusted!==true) throw new Error('SQL changed during generation; retry.');
       const plan=JSON.parse(report);
-      if(provenance)plan.limitations=plan.limitations.map(v=>v==='Schema context is operator supplied and not verified against a live database.'?provenance:v);
+      require('./migration-export.cjs').applyProvenance(plan,provenance);
       const {renderPlan}=await import(require('node:url').pathToFileURL(path.join(path.dirname(path.dirname(cli)),'src','generator.js')).href);
       const markdown=renderPlan(plan,'markdown');
       const defaults=contextDefaults(doc.getText());

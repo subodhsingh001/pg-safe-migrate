@@ -47,7 +47,9 @@ export function simulateSqlFile(file, {
       encoding: 'utf8', timeout: options.timeout ?? 15000,
       input: options.input, maxBuffer: 2 * 1024 * 1024, windowsHide: true
     });
-    if (result.error) throw new Error(`Docker ${args[0]} failed: ${result.error.message}`);
+    if (result.error && !(options.retryTimeout && result.error.code === 'ETIMEDOUT')) {
+      throw new Error(`Docker ${args[0]} failed: ${result.error.message}`);
+    }
     return result;
   };
   let created = false;
@@ -57,7 +59,8 @@ export function simulateSqlFile(file, {
     if (started.status !== 0) throw new Error(`Docker could not start disposable PostgreSQL: ${(started.stderr || '').trim()}`);
     created = true;
     let ready = false;
-    for (let attempt = 0; attempt < 30; attempt++) {
+    const readinessDeadline = Date.now() + 45_000;
+    while (Date.now() < readinessDeadline) {
       const result = call([
         'exec', name,
         'pg_isready',
@@ -65,11 +68,12 @@ export function simulateSqlFile(file, {
         '-p', '5432',
         '-U', 'postgres',
         '-d', 'postgres'
-      ], { timeout: 5000 });
+      ], { timeout: Math.max(1, Math.min(5000, readinessDeadline - Date.now())), retryTimeout: true });
       if (result.status === 0) { ready = true; break; }
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0,
+        Math.max(0, Math.min(1000, readinessDeadline - Date.now())));
     }
-    if (!ready) throw new Error('Disposable PostgreSQL did not become ready within 30 seconds');
+    if (!ready) throw new Error('Disposable PostgreSQL did not become ready within 45 seconds');
     const execute = (step, stage) => {
       const result = call([
         'exec', '-i', name,

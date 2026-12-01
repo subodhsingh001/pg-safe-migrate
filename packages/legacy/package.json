@@ -1,0 +1,28 @@
+{
+  "name": "@subodh001/pg-safe-migrate",
+  "version": "3.0.0",
+  "description": "Compatibility package for the PGSAFE PostgreSQL migration linter",
+  "license": "MIT",
+  "bin": {
+    "pg-safe-migrate": "bin/cli.cjs"
+  },
+  "dependencies": {
+    "pgsafe": "3.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "files": [
+    "bin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/subodhsingh001/pg-safe-migrate.git",
+    "directory": "packages/legacy"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

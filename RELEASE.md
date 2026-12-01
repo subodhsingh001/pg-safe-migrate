@@ -1,4 +1,24 @@
-# PGSAFE 2.8.0 release candidate
+# PGSAFE 3.0.0 release candidate
+
+The release consists of `pgsafe@3.0.0`, `@subodh001/pg-safe-migrate@3.0.0` and VS Code extension `0.10.0`. The extension bundles the 3.0.0 CLI. The scoped package depends on the matching CLI version and keeps the `pg-safe-migrate` command. The GitHub Action is distributed from the repository.
+
+## Upgrade notes
+
+- Choose `pgsafe` or the historical scoped package as the direct dependency. Existing command options and `pg-safe-migrate.config.json` remain supported.
+- For CLI catalog inspection, use a hostname matching a trusted PostgreSQL certificate. Use `sslmode=disable` only for a local plaintext loopback database. The v3 URL parser accepts one `sslmode` parameter.
+- Review each migration stage independently. Native export directories must stay outside runner locations. Keep application deployment, backfill, validation and contract stages separate.
+
+## Local release gates
+
+From a clean checkout, run `npm ci` and `node vscode-extension/build-standalone.cjs` before `npm test`. Run `npm run test:action-release`, `npm run test:legacy-package` and both dependency audits. Follow the isolated runner commands in `scripts/orm-runner/README.md`. Run standalone verification and package the extension with the pinned tool in its release workflow. Inspect and hash both npm tarballs and the VSIX.
+
+The audited npm tarballs, VSIX, review ZIP and checksums are in `.local-artifacts/pgsafe-audited-release/`. [FINAL-RELEASE-AUDIT.md](FINAL-RELEASE-AUDIT.md) records the authoritative release decision. Rebuild and verify the publication artifacts from the final reviewed revision after hosted verification.
+
+## External release gates
+
+Record successful GitHub workflow runs on the reviewed release revision. Verify the separate GitHub Action reporting and permission boundaries in a disposable consumer repository. Confirm npm and Marketplace version availability and ownership before release. Marketplace publication requires an explicit dispatch from `main` with `publish_version` and approval through the `vscode-marketplace` environment. Configure that environment with required reviewers. A tag runs build and packaging only. Publishing packages, pushing Git changes and deploying require explicit approval. Publish the core package before the scoped compatibility package once approved.
+
+## Historical PGSAFE 2.8.0 release candidate
 
 Not published. The GitHub Action is distributed from the Git repository, not the npm tarball. Proposed action tag: `action-v1.0.0`; use an immutable reviewed commit SHA in consumer workflows.
 

@@ -14,7 +14,7 @@ npm run package:standalone
 
 **Before packaging:** Confirm the `vsce ls` output includes `runtime/bin/cli.js`, `runtime/src/analysis.js` and `runtime/node_modules/libpg-query/` files. If any are missing, STOP: do not distribute the VSIX. `npm run package:standalone` repeats the dependency installation and requires internet/npm access.
 
-Install the generated `pg-safe-migrate-vscode-0.3.0.vsix` using **Extensions > ... > Install from VSIX**. Restart VS Code. Test with a separate, unrelated folder containing `unsafe.sql` with `DROP TABLE users;`. PG011 must appear on save without the main pg-safe-migrate folder being open. Use `Ctrl + .` for guidance. If old copies are active, uninstall/disable the older extension and reload.
+Install the generated `pg-safe-migrate-vscode-0.10.0.vsix` using **Extensions > ... > Install from VSIX**. Restart VS Code. Test with a separate, unrelated folder containing `unsafe.sql` with `DROP TABLE users;`. PG011 must appear on save without the main pg-safe-migrate folder being open. Use `Ctrl + .` for guidance. Use separate user-data and extensions directories for release audits so the test leaves your regular profile intact.
 
 The extension still requires Node.js >=18 on the user's PATH (or set `pgSafeMigrate.nodePath`). This is a standalone **CLI-dependency bundle**, not a Node.js runtime bundle. The build installs dependencies on the build machine; verify packaging on your target Windows architecture, and test on other operating systems before claiming cross-platform compatibility. This package has not been published to the Marketplace.
 

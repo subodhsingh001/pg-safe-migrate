@@ -46,7 +46,7 @@ program.name('pgsafe').description('AST-based PostgreSQL migration risk linter (
  .option('--baseline <sqlFile>', 'Apply baseline SQL before simulation')
  .option('--migrations-dir <directory>', 'Simulate top-level SQL migrations in filename order')
  .option('--simulate-timeout <seconds>', 'Simulation execution timeout (10-300 seconds)', '60')
- .option('--inspect-db', 'Inspect database catalog (requires DATABASE_URL and optional pg dependency)')
+ .option('--inspect-db', 'Inspect database catalog using DATABASE_URL and verified TLS')
  .action(async (target,opts)=>{
    try {
      if (!['text','json','sarif','markdown'].includes(opts.format)) throw new Error('format must be text, json, sarif or markdown');

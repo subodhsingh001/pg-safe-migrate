@@ -39,6 +39,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Build extension runtime for regression tests
+        run: node vscode-extension/build-standalone.cjs
+
       - name: Run automated tests
         run: npm test
 

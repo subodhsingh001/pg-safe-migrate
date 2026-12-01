@@ -1,5 +1,7 @@
 name: ORM migration verification
 on:
+  push:
+    branches: [feature/safe-migration-generator-v3]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -8,18 +10,6 @@ jobs:
   orm:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: integration
-          POSTGRES_PASSWORD: integration
-          POSTGRES_DB: integration
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U integration -d integration"
-          --health-interval 5s --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -28,8 +18,9 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
         working-directory: scripts/orm-runner
-      - run: npm run verify
-        working-directory: scripts/orm-runner
-        env:
-          DATABASE_URL: postgresql://integration:integration@127.0.0.1:5432/integration
+      - run: node scripts/orm-runner/verify-isolated.cjs
+      - run: node scripts/orm-runner/verify-isolated.cjs --native-runners
+      - run: node scripts/orm-runner/verify-isolated.cjs --recovery
+      - run: node scripts/orm-runner/verify-isolated.cjs --connection-security
