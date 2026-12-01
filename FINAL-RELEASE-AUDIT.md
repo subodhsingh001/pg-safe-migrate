@@ -94,4 +94,14 @@ The [private consumer repository](https://github.com/subodhsingh001/pgsafe-consu
 | Stale report | Re-running the original publish job after the PR advanced failed. The existing comment retained the newer SHA and the same ID. [Run 46587677740, attempt 2](https://github.com/subodhsingh001/pgsafe-consumer-audit-f1901373/actions/runs/46587677740/attempts/2) |
 | Fork restriction | The local publisher, composite-action and handoff fork tests passed as part of 55/55 focused Action tests. A hosted fork PR still requires an authorized second GitHub namespace. |
 
-**Decision remains NO-GO.** The workflow-example correction needs an approved branch push and hosted evidence for the corrected revision. A live fork PR, authenticated publisher access and the Marketplace environment reviewer control remain open.
+The verified workflow-example correction is in local commit `330fa9ac0108fded04a591e6ab97225817b83b4b`. The composite Action implementation is unchanged from the SHA tested in the private consumer. I rebuilt all three artifacts from a clean archive of the corrected revision, checked package contents and credential signatures, compared the two packed examples with their Git blobs, and verified the npm commands and installed VSIX in isolated environments. The artifacts, provenance and verified SHA-256 manifest are in `.local-artifacts/pgsafe-330fa9a-release/`.
+
+## PR workflow failure follow-up
+
+The reported PR jobs scanned two PostgreSQL matrix fixtures as ordinary SQL. Their psql commands caused the parser error. The fixtures now use `.psql` paths and the matrix still executes their original contents. The PR safety workflow also captures the CLI result explicitly before Bash can terminate on a nonzero exit, so the enforcement step receives the actual result.
+
+The reviewed baseline retains the previous fingerprint and adds nine confirmed findings from seven deliberately risky generator examples. Both repository PR checks apply that baseline. The enterprise gate still rejects project exclusions and evaluates new findings.
+
+The reproduced PR workflow commands passed locally with exit 0 for the release branch, exit 1 for a new PG002 violation, and exit 2 for malformed SQL. The full suite passed 542/542, including the real PostgreSQL 14–18 matrix.
+
+**Decision remains NO-GO.** The corrected revision needs an approved branch push and fresh hosted evidence. A live fork PR, authenticated publisher access and the Marketplace environment reviewer control remain open.

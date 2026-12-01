@@ -20,6 +20,8 @@ if (versions.some(version => !supported.includes(version))) {
 const baseline = path.join(root, 'examples', 'baseline.sql');
 const fixtures = path.dirname(migrationsDir);
 const cli = path.join(root, 'bin', 'cli.js');
+// These two fixtures contain psql commands and are run only by the simulator.
+const verifyFile = 'verify.psql';
 
 function execute(version, args, expectedStatus) {
   const result = spawnSync(process.execPath, [
@@ -34,7 +36,7 @@ let failed = false;
 for (const version of versions) {
   try {
     const report = execute(version, [
-      '--assess', '--migrations-dir', migrationsDir, '--verify-sql', path.join(fixtures, 'verify.sql')
+      '--assess', '--migrations-dir', migrationsDir, '--verify-sql', path.join(fixtures, verifyFile)
     ], 0);
     assert.equal(report.passed, true);
     assert.equal(report.lint.count, 0);
@@ -45,10 +47,10 @@ for (const version of versions) {
     assert.deepEqual(result.steps.map(step => [step.stage, path.basename(step.file), step.passed]), [
       ['baseline', 'baseline.sql', true],
       ...expected.map(name => ['migration', name, true]),
-      ['verification', 'verify.sql', true]
+      ['verification', verifyFile, true]
     ]);
 
-    const rejection = execute(version, ['--simulate', path.join(fixtures, 'transactional-index.sql')], 1);
+    const rejection = execute(version, ['--simulate', path.join(fixtures, 'transactional-index.psql')], 1);
     assert.equal(rejection.passed, false);
     assert.equal(rejection.stage, 'migration');
     assert.deepEqual(rejection.steps.map(step => step.passed), [true, false]);

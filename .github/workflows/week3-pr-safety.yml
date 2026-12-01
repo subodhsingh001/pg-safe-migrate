@@ -7,6 +7,7 @@ on:
       - 'bin/**'
       - 'scripts/week3-pr-summary.mjs'
       - 'examples/week3-*.json'
+      - 'examples/reviewed-risk-baseline.json'
       - '.github/workflows/week3-pr-safety.yml'
   workflow_dispatch:
 permissions:
@@ -30,7 +31,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
           args=(--format json --fail-on none --gate-policy examples/week3-gate-policy.json)
           if [ -f examples/reviewed-risk-baseline.json ]; then
             args+=(--risk-baseline examples/reviewed-risk-baseline.json)
@@ -42,10 +43,9 @@ jobs:
             git fetch --no-tags origin "${BASE_REF}:refs/remotes/origin/${BASE_REF}"
             args+=(--changed "origin/${BASE_REF}")
           fi
-          node bin/cli.js "${args[@]}" --output "$RUNNER_TEMP/pg-safe-migrate-pr.json"
-          status=$?
-          echo "status=$status" >> "$GITHUB_OUTPUT"
-          exit 0
+          status=0
+          node bin/cli.js "${args[@]}" --output "$RUNNER_TEMP/pg-safe-migrate-pr.json" || status=$?
+          printf 'status=%s\n' "$status" >> "$GITHUB_OUTPUT"
       - name: Publish workflow summary
         if: always()
         env:
