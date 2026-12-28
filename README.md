@@ -37,6 +37,20 @@ Install [PGSAFE 0.10.0 from the VS Code Marketplace](https://marketplace.visuals
 
 The stable CLI is `3.0.0`. The opt-in `3.1.0-rc.1` adds local rehearsal in disposable Docker PostgreSQL. Install the exact RC in a separate practice project and run `npm exec -- pgsafe simulate --help`. See the [installation guide](https://pgsafe.sukoaa.com/guides).
 
+### Optional Visual Dependency Explorer RC
+
+The published CLI RC `3.2.0-rc.1` is available on `next-v32`. Stable stays at `3.0.0` on `latest`. The first rehearsal RC remains on `next`.
+
+```sh
+npm install --save-dev pgsafe@next-v32
+npm exec -- pgsafe dependencies reviewed-baseline.sql --format svg --output dependencies.svg
+npm exec -- pgsafe impact migration.sql --schema reviewed-baseline.sql --format html --output impact.html
+```
+
+Inspect direct and transitive dependencies, compare CASCADE and RESTRICT behavior, and verify rollback in disposable PostgreSQL. CI users can pin the exact `pgsafe@3.2.0-rc.1` version. Existing wrapper users can opt in through `@subodh001/pg-safe-migrate@next-v32`.
+
+[60-second RC demo](assets/pgsafe-v32-60-second-demo.gif) | [Core package](https://www.npmjs.com/package/pgsafe/v/3.2.0-rc.1) | [Compatibility wrapper](https://www.npmjs.com/package/@subodh001/pg-safe-migrate/v/3.2.0-rc.1)
+
 ### Example
 
 ```sql
