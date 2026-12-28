@@ -6,7 +6,9 @@ Open-source, AST-based migration linting for Prisma, Drizzle, Flyway and raw SQL
 
 [![npm version](https://img.shields.io/npm/v/pgsafe)](https://www.npmjs.com/package/pgsafe) [![VS Code](https://img.shields.io/visual-studio-marketplace/v/sukoaa.pg-safe-migrate-vscode)](https://marketplace.visualstudio.com/items?itemName=sukoaa.pg-safe-migrate-vscode) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[Product website](https://www.sukoaa.com/pg-safe-migrate) · [Rule reference](docs/RULES.md) · [VS Code](https://marketplace.visualstudio.com/items?itemName=sukoaa.pg-safe-migrate-vscode) · [Report an issue](https://github.com/subodhsingh001/pg-safe-migrate/issues)
+[Product website](https://pgsafe.sukoaa.com) · [SQL playground](https://pgsafe.sukoaa.com/playground) | [Integration guides](https://pgsafe.sukoaa.com/guides) | [Rule reference](docs/RULES.md) · [VS Code](https://marketplace.visualstudio.com/items?itemName=sukoaa.pg-safe-migrate-vscode) · [Report an issue](https://github.com/subodhsingh001/pg-safe-migrate/issues)
+
+[Watch the 60-second stable demo](assets/pgsafe-stable-60-second-demo.gif)
 
 ![CLI demonstration](https://raw.githubusercontent.com/subodhsingh001/pg-safe-migrate/main/assets/pg-safe-migrate-demo.gif)
 
@@ -15,17 +17,25 @@ Open-source, AST-based migration linting for Prisma, Drizzle, Flyway and raw SQL
 Requires Node.js 18 or later; use a maintained Node.js release for new installations.
 
 ```sh
-npx pgsafe
+npx pgsafe@3.0.0
 ```
 
 Or install in your project:
 
 ```sh
-npm install --save-dev pgsafe
+npm install --save-dev --save-exact pgsafe@3.0.0
 npx --no-install pgsafe prisma/migrations --advisor
 ```
 
 Use `drizzle`, `db/migrations` or a specific SQL file instead of `prisma/migrations`. With no path, the CLI detects common migration directories.
+
+### VS Code and generated migrations
+
+Install [PGSAFE 0.10.0 from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=sukoaa.pg-safe-migrate-vscode) or run `code --install-extension sukoaa.pg-safe-migrate-vscode`. Open a migration SQL file to see diagnostics. The [Prisma and Drizzle guides](https://pgsafe.sukoaa.com/guides) show how to review generated SQL before it reaches deployment.
+
+### Optional local rehearsal RC
+
+The stable CLI is `3.0.0`. The opt-in `3.1.0-rc.1` adds local rehearsal in disposable Docker PostgreSQL. Install the exact RC in a separate practice project and run `npm exec -- pgsafe simulate --help`. See the [installation guide](https://pgsafe.sukoaa.com/guides).
 
 ### Example
 
@@ -69,7 +79,7 @@ jobs:
       - name: Check changed SQL
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: npx --yes pgsafe@2.7.1 --changed "origin/$BASE_REF" --fail-on error
+        run: npx --yes pgsafe@3.0.0 --changed "origin/$BASE_REF" --fail-on error
 ```
 
 Start with reporting-only mode (`--fail-on none`) if introducing linting into an existing project. Review findings before enforcing a gate. See the [adoption guide](docs/ADOPTION-GUIDE.md).
